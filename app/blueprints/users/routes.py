@@ -4,30 +4,31 @@ from marshmallow import ValidationError
 from app.models import User, db
 from . import users_bp
 from werkzeug.security import generate_password_hash, check_password_hash
+from app.util.auth import encode_token, token_required
 
 
-#LOGIN FOR Users
-# @users_bp.route('/login', methods=['POST'])
-# # @limiter.limit('5 per 10 min')
-# def login(): 
-#     try:
-#         data = login_schema.load(request.json)
-#     except ValidationError as e:
-#         return jsonify(e.messages), 400
+# LOGIN FOR Users
+@users_bp.route('/login', methods=['POST'])
+# @limiter.limit('5 per 10 min')
+def login(): 
+    try:
+        data = login_schema.load(request.json)
+    except ValidationError as e:
+        return jsonify(e.messages), 400
 
-#     user = db.session.query(Users).where(Users.email==data['email']).first()
+    user = db.session.query(User).where(User.email==data['email']).first()
 
-#     if mechanic and check_password_hash(mechanic.password, data['password']): 
-#         token = encode_token(mechanic.id)
-#         return jsonify({
-#             "message": f"Welcome {mechanic.first_name}",
-#             "token": token
-#         }), 200
+    if user and check_password_hash(user.password, data['password']): 
+        token = encode_token(user.id)
+        return jsonify({
+            "message": f"Welcome {user.first_name}",
+            "token": token
+        }), 200
     
-#     return jsonify("Invalid email or password"), 403
+    return jsonify("Invalid email or password"), 403
 
 #create
-@users_bp.route('/', methods=['POST'])
+@users_bp.route('', methods=['POST'])
 def create_user():
     try:
         data = user_schema.load(request.json)
@@ -45,13 +46,52 @@ def create_user():
     db.session.add(new_user)
     db.session.commit()
     return jsonify({"message": "Profile Successfully Created"})
-# automatically login after creating?
 
 
-#delete
+#delete - they can only delete the profile logge into
+@users_bp.route('', methods=['DELETE'])
+@token_required
+def delete_user(): 
+    token_id = request.user_id
+    user = db.session.get(User, token_id)
 
-#view profile
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({"message": "Succesfully deleted profile"})
 
-#update profile
+#read all users
+@users_bp.route('', methods=['GET'])
+def get_users(): 
+    users=db.session.query(User).all()
 
-#search users
+    print(users)
+    return(users_schema.jsonify(users)), 200
+
+#read specific
+@users_bp.route('/<int:user_id>', methods=['GET'])
+def view_profile(user_id):
+    user=db.session.get(User, user_id)
+    if not user: 
+        return jsonify({'error': 'User not found'}), 404
+    return user_schema.jsonify(user), 200 
+
+#update user - can only update the logged in user
+@users_bp.route('', methods=['PUT'])
+@token_required
+def update_user():
+    token_id = request.user_id
+    user = db.session.get(User, token_id)
+
+    try:
+        user_data = user_schema.load(request.json, partial=True)  # allow partial updates
+    except ValidationError as e:
+        return jsonify(e.messages), 400
+
+    if "password" in user_data:
+        user_data["password"] = generate_password_hash(user_data["password"])
+
+    for key, value in user_data.items():
+        setattr(user, key, value)
+
+    db.session.commit()
+    return user_schema.jsonify(user), 200
