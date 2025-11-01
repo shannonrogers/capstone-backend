@@ -30,7 +30,7 @@ likes = Table(
     Column('recipe_id', Integer, ForeignKey('recipes.id'), primary_key=True)
 )
 
-class Users(Base): 
+class User(Base): 
     __tablename__ = 'users'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -39,14 +39,14 @@ class Users(Base):
     email: Mapped[str] = mapped_column(String(360), unique=True, nullable=False)
     password: Mapped[str] = mapped_column(String(500), nullable=False)
 
-    recipes: Mapped[list['Recipes']]=relationship('Recipes', back_populates='user')
-    saved_recipes: Mapped[list['SavedRecipes']]=relationship('SavedRecipes', back_populates='user')
-    folders: Mapped[list['RecipeFolders']]=relationship('RecipeFolders', back_populates='user')
-    followers: Mapped[list['Users']]=relationship('Users', secondary=follows, primaryjoin=id==follows.c.following_id, secondaryjoin=id==follows.c.follower_id, back_populates='following')
-    following: Mapped[list['Users']]=relationship('Users', secondary=follows, primaryjoin=id==follows.c.follower_id, secondaryjoin=id==follows.c.following_id, back_populates='followers')
-    liked_recipes: Mapped[list['Recipes']]=relationship('Recipes', secondary=likes, back_populates='liked_by')
+    recipes: Mapped[list['Recipe']]=relationship('Recipe', back_populates='user')
+    saved_recipes: Mapped[list['SavedRecipe']]=relationship('SavedRecipe', back_populates='user')
+    folders: Mapped[list['RecipeFolder']]=relationship('RecipeFolder', back_populates='user')
+    followers: Mapped[list['User']]=relationship('User', secondary=follows, primaryjoin=id==follows.c.following_id, secondaryjoin=id==follows.c.follower_id, back_populates='following')
+    following: Mapped[list['User']]=relationship('User', secondary=follows, primaryjoin=id==follows.c.follower_id, secondaryjoin=id==follows.c.following_id, back_populates='followers')
+    liked_recipes: Mapped[list['Recipe']]=relationship('Recipe', secondary=likes, back_populates='liked_by')
 
-class Recipes(Base): 
+class Recipe(Base): 
     __tablename__='recipes'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -59,14 +59,14 @@ class Recipes(Base):
     updated_at: Mapped[date] = mapped_column(Date, default=date.today, onupdate=date.today)
     # had to lookup how to default today's date
 
-    user: Mapped['Users']=relationship('Users', back_populates='recipes')
-    ingredients: Mapped[list['Ingredients']]=relationship('Ingredients', back_populates='recipe', cascade='all, delete-orphan')
+    user: Mapped['User']=relationship('User', back_populates='recipes')
+    ingredients: Mapped[list['Ingredient']]=relationship('Ingredient', back_populates='recipe', cascade='all, delete-orphan')
     # cascade was a cool find - it allows you to delete all ingredients related to a recipe without doing it manually in crud.  So when I delete a recipe, I do not need to call out to delete the ingredients, it will just happen
-    liked_by: Mapped[list['Users']]=relationship('Users', secondary=likes, back_populates='liked_recipes')
-    tags: Mapped[list['Tags']]=relationship('Tags', secondary=recipes_tags, back_populates='recipes')
-    saved_by: Mapped[list['SavedRecipes']]=relationship('SavedRecipes', back_populates='recipe')
+    liked_by: Mapped[list['User']]=relationship('User', secondary=likes, back_populates='liked_recipes')
+    tags: Mapped[list['Tag']]=relationship('Tag', secondary=recipes_tags, back_populates='recipes')
+    saved_by: Mapped[list['SavedRecipe']]=relationship('SavedRecipe', back_populates='recipe')
 
-class Ingredients(Base): 
+class Ingredient(Base): 
     __tablename__='ingredients'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -74,9 +74,9 @@ class Ingredients(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     quantity: Mapped[str] = mapped_column(String(30), nullable=False)
 
-    recipe: Mapped['Recipes']=relationship('Recipes', back_populates='ingredients')
+    recipe: Mapped['Recipe']=relationship('Recipe', back_populates='ingredients')
 
-class SavedRecipes(Base): 
+class SavedRecipe(Base): 
     __tablename__='saved_recipes'
 
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), primary_key=True)
@@ -84,10 +84,10 @@ class SavedRecipes(Base):
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)  
     created_at: Mapped[date] = mapped_column(Date, default=date.today)
 
-    user: Mapped['Users'] = relationship('Users', back_populates='saved_recipes')
-    recipe: Mapped['Recipes'] = relationship('Recipes', back_populates='saved_by')
+    user: Mapped['User'] = relationship('User', back_populates='saved_recipes')
+    recipe: Mapped['Recipe'] = relationship('Recipe', back_populates='saved_by')
 
-class RecipeFolders(Base): 
+class RecipeFolder(Base): 
     __tablename__='recipe_folders'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -101,15 +101,15 @@ class RecipeFolders(Base):
     # the user_id and name ensure that the folder name is unique for that id
     # the name=uq_user...is the constraint's name in the database 
 
-    user: Mapped['Users'] = relationship('Users', back_populates='folders')
+    user: Mapped['User'] = relationship('User', back_populates='folders')
 
-class Tags(Base): 
+class Tag(Base): 
     __tablename__='tags'
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name:  Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
-    recipes: Mapped[list['Recipes']] = relationship('Recipes', secondary=recipes_tags, back_populates='tags')
+    recipes: Mapped[list['Recipe']] = relationship('Recipe', secondary=recipes_tags, back_populates='tags')
 
     
 # used chat gpt to check the setup before continuing. It said because followers and follwoing is self referencing, there needs to be a defined primary join and secondary join to avoid potential ambiguity errors.
