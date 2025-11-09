@@ -35,6 +35,8 @@ def create_user():
     except ValidationError as e:
         return jsonify(e.messages), 400
     
+
+    data['email'] = data['email'].strip().lower() #makes sure email is case insensitive
     data['password'] = generate_password_hash(data['password'])
 
     user = db.session.query(User).where(User.email == data['email']).first()

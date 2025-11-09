@@ -60,6 +60,8 @@ def get_recipe(recipe_id):
         return jsonify({'error': 'Recipe not found'}), 404
     return recipe_schema.jsonify(recipe), 200
 
+
+
 # update a recipe
 @recipes_bp.route('/<int:recipe_id>', methods=['PUT'])
 @token_required
@@ -105,7 +107,7 @@ def delete_recipe(recipe_id):
 #needed AI help for this one prompt: how would I search public recipes for something specific, it had my  models from checking earlier
 @recipes_bp.route('/search', methods=['GET'])
 def search_recipes():
-    query = request.args.get('q', '')  # Get the search query from the URL params - need to use /search?q=pasta
+    query = request.args.get('query', '').strip().lower()
     if not query:
         return jsonify({"error": "No search query provided"}), 400
 
