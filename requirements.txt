@@ -13,6 +13,7 @@ MarkupSafe==3.0.3
 marshmallow==4.1.0
 marshmallow-sqlalchemy==1.4.2
 pyasn1==0.6.1
+PyJWT==2.10.1
 python-jose==3.5.0
 rsa==4.9.1
 six==1.17.0

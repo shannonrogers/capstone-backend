@@ -28,7 +28,7 @@ def login():
     return jsonify("Invalid email or password"), 403
 
 #create
-@users_bp.route('', methods=['POST'])
+@users_bp.route('/register', methods=['POST'])
 def create_user():
     try:
         data = user_schema.load(request.json)

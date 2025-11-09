@@ -54,6 +54,8 @@ class Recipe(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     instructions: Mapped[str] = mapped_column(String(3000), nullable=False)
     notes: Mapped[str] = mapped_column(String(3000), nullable=True)
+    servings: Mapped[int] = mapped_column(Integer, nullable=True)
+    cuisine: Mapped[str] = mapped_column(String(100), nullable=True)
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[date] = mapped_column(Date, default=date.today)
     updated_at: Mapped[date] = mapped_column(Date, default=date.today, onupdate=date.today)
@@ -87,7 +89,7 @@ class SavedRecipe(Base):
     user: Mapped['User'] = relationship('User', back_populates='saved_recipes')
     recipe: Mapped['Recipe'] = relationship('Recipe', back_populates='saved_by')
 
-class RecipeFolder(Base): 
+class RecipeFolder(Base): #leaving this out for now, will hopefully come back to it
     __tablename__='recipe_folders'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -103,7 +105,7 @@ class RecipeFolder(Base):
 
     user: Mapped['User'] = relationship('User', back_populates='folders')
 
-class Tag(Base): 
+class Tag(Base): #leaving this out for now, will hopefully come back to it
     __tablename__='tags'
 
     id: Mapped[int] = mapped_column(primary_key=True)
