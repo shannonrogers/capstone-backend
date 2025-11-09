@@ -40,7 +40,7 @@ def save_recipe():
     }), 201
 
 #get all saved recipes for a user
-@saved_recipes_bp.route('', methods=['GET'])
+@saved_recipes_bp.route('/saved', methods=['GET'])
 @token_required
 def get_saved_recipes():
     token_id = request.user_id

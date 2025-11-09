@@ -25,7 +25,7 @@ def login():
             "token": token
         }), 200
     
-    return jsonify("Invalid email or password"), 403
+    return jsonify("Invalid email or password"), 401
 
 #create
 @users_bp.route('/register', methods=['POST'])
@@ -78,7 +78,7 @@ def view_profile(user_id):
     return user_schema.jsonify(user), 200 
 
 #update user - can only update the logged in user
-@users_bp.route('', methods=['PUT'])
+@users_bp.route('/profile', methods=['PUT'])
 @token_required
 def update_user():
     token_id = request.user_id
@@ -96,4 +96,18 @@ def update_user():
         setattr(user, key, value)
 
     db.session.commit()
+    return user_schema.jsonify(user), 200
+
+#get user's freinds
+@users_bp.route('/friends', methods=['GET'])
+@token_required
+def get_friends():
+    user = db.session.get(User, request.user_id)
+    friends = [f.to_dict() for f in user.following] 
+    return jsonify(friends), 200
+
+@users_bp.route('/profile', methods=['GET'])
+@token_required
+def get_profile():
+    user = db.session.get(User, request.user_id)
     return user_schema.jsonify(user), 200
