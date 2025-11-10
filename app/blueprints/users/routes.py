@@ -70,7 +70,7 @@ def get_users():
     return(users_schema.jsonify(users)), 200
 
 #read specific
-@users_bp.route('/<int:user_id>', methods=['GET'])
+@users_bp.route('/profile/<int:user_id>', methods=['GET'])
 def view_profile(user_id):
     user=db.session.get(User, user_id)
     if not user: 
@@ -111,3 +111,55 @@ def get_friends():
 def get_profile():
     user = db.session.get(User, request.user_id)
     return user_schema.jsonify(user), 200
+
+#follow a user
+@users_bp.route('/follow/<int:user_id>', methods=['POST'])
+@token_required
+def follow_user(user_id):
+    current_user = db.session.get(User, request.user_id)
+    user_to_follow = db.session.get(User, user_id)
+
+    if not user_to_follow:
+        return jsonify({'error': 'User not found'}), 404
+
+    if user_to_follow in current_user.following:
+        return jsonify({'message': 'Already following this user'}), 400
+
+    current_user.following.append(user_to_follow)
+    db.session.commit()
+
+    return jsonify({'message': f'You are now following {user_to_follow.first_name}'}), 200
+
+#unfollow a user
+@users_bp.route('/unfollow/<int:user_id>', methods=['POST'])
+@token_required
+def unfollow_user(user_id):
+    current_user = db.session.get(User, request.user_id)
+    user_to_unfollow = db.session.get(User, user_id)
+
+    if not user_to_unfollow:
+        return jsonify({'error': 'User not found'}), 404
+
+    if user_to_unfollow not in current_user.following:
+        return jsonify({'message': 'You are not following this user'}), 400
+
+    current_user.following.remove(user_to_unfollow)
+    db.session.commit()
+
+    return jsonify({'message': f'You have unfollowed {user_to_unfollow.first_name}'}), 200
+
+#get user's followers
+@users_bp.route('/followers', methods=['GET'])  
+@token_required
+def get_followers():
+    user = db.session.get(User, request.user_id)
+    followers = [f.to_dict() for f in user.followers] 
+    return jsonify(followers), 200
+
+#get user's following
+@users_bp.route('/following', methods=['GET'])  
+@token_required
+def get_following():
+    user = db.session.get(User, request.user_id)
+    following = [f.to_dict() for f in user.following] 
+    return jsonify(following), 200

@@ -75,6 +75,7 @@ class Ingredient(Base):
     recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey('recipes.id'))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     quantity: Mapped[str] = mapped_column(String(30), nullable=False)
+    unit: Mapped[str] = mapped_column(String(30), nullable=True)
 
     recipe: Mapped['Recipe']=relationship('Recipe', back_populates='ingredients')
 
