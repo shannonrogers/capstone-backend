@@ -1,7 +1,7 @@
 from datetime import date
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import String, Date, Float, Table, ForeignKey, Column, Integer, Boolean, UniqueConstraint
+from sqlalchemy import LargeBinary, String, Date, Table, ForeignKey, Column, Integer, Boolean, Text, UniqueConstraint
 
 class Base(DeclarativeBase):
     pass
@@ -56,28 +56,34 @@ class Recipe(Base):
     notes: Mapped[str] = mapped_column(String(3000), nullable=True)
     servings: Mapped[int] = mapped_column(Integer, nullable=True)
     cuisine: Mapped[str] = mapped_column(String(100), nullable=True)
-    is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[date] = mapped_column(Date, default=date.today)
+    ingredients: Mapped[str] = mapped_column(Text, nullable=False)
+   #ended up moving ingredients to be part of the recipe table as a text field to simplify things for now
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     updated_at: Mapped[date] = mapped_column(Date, default=date.today, onupdate=date.today)
-    # had to lookup how to default today's date
+    #had to look up the on update part
+    image: Mapped[bytes] = mapped_column(LargeBinary, nullable=True)
+    image_mimetype: Mapped[str] = mapped_column(String(50), nullable=True)  #optional image mimetype for recipe
+
+
 
     user: Mapped['User']=relationship('User', back_populates='recipes')
-    ingredients: Mapped[list['Ingredient']]=relationship('Ingredient', back_populates='recipe', cascade='all, delete-orphan')
-    # cascade was a cool find - it allows you to delete all ingredients related to a recipe without doing it manually in crud.  So when I delete a recipe, I do not need to call out to delete the ingredients, it will just happen
+    # ingredients: Mapped[list['Ingredient']]=relationship('Ingredient', back_populates='recipe', cascade='all, delete-orphan')
+    # # cascade was a cool find - it allows you to delete all ingredients related to a recipe without doing it manually in crud.  So when I delete a recipe, I do not need to call out to delete the ingredients, it will just happen
     liked_by: Mapped[list['User']]=relationship('User', secondary=likes, back_populates='liked_recipes')
     tags: Mapped[list['Tag']]=relationship('Tag', secondary=recipes_tags, back_populates='recipes')
     saved_by: Mapped[list['SavedRecipe']]=relationship('SavedRecipe', back_populates='recipe')
 
-class Ingredient(Base): 
-    __tablename__='ingredients'
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey('recipes.id'))
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
-    quantity: Mapped[str] = mapped_column(String(30), nullable=False)
-    unit: Mapped[str] = mapped_column(String(30), nullable=True)
+# class Ingredient(Base): 
+#     __tablename__='ingredients'
 
-    recipe: Mapped['Recipe']=relationship('Recipe', back_populates='ingredients')
+#     id: Mapped[int] = mapped_column(primary_key=True)
+#     recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey('recipes.id'))
+#     name: Mapped[str] = mapped_column(String(100), nullable=False)
+#     quantity: Mapped[str] = mapped_column(String(30), nullable=False)
+    
+
+#     recipe: Mapped['Recipe']=relationship('Recipe', back_populates='ingredients')
 
 class SavedRecipe(Base): 
     __tablename__='saved_recipes'
