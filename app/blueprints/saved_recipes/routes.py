@@ -2,6 +2,7 @@ from flask import  request, jsonify
 from app.models import db, SavedRecipe, Recipe, User
 from app.util.auth import token_required
 from ..recipes.schemas import recipes_schema, recipe_schema
+from .schemas import saved_recipe_schema, saved_recipes_schema
 from . import saved_recipes_bp
 
 #create saved recipe
@@ -32,18 +33,11 @@ def get_current_user_saved_recipes():
 
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
-      # set by your token_required decorator
-    recipes = (
-        db.session.query(Recipe)
-        .join(SavedRecipe, Recipe.id == SavedRecipe.recipe_id)
-        .filter(SavedRecipe.user_id == token_id)
-        .all()
-    )
 
-    if not recipes:
-        return jsonify([]), 200
-
-    return recipes_schema.jsonify(recipes), 200
+    recipes = db.session.query(SavedRecipe).filter_by(user_id=token_id).all()
+    
+    # Return serialized list (empty list is fine)
+    return saved_recipes_schema.jsonify(recipes), 200
 
 #read saved recipes for anyuser
 @saved_recipes_bp.route('/user/<int:user_id>', methods=['GET'])

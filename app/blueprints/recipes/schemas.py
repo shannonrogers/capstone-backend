@@ -5,7 +5,7 @@ from app.models import Recipe
 class RecipeSchema(ma.SQLAlchemyAutoSchema):
     class Meta: 
         model = Recipe
-        foreign_keys = True
+        include_fk = True
         exclude =('image',)
    
 recipe_schema = RecipeSchema()

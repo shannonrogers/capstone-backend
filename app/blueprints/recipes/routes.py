@@ -22,12 +22,13 @@ def create_recipe():
             return jsonify({"error": "No current user logged in"}), 404
 
         try:
-            data = recipe_schema.load(request.form)
+            data = recipe_schema.load(request.form, partial=True)
         except ValidationError as e:
             return jsonify(e.messages), 400
 
         name = data['name'].strip().title()
         data['name'] = name
+        data['user_id'] = user.id
 
         existing_recipe = db.session.query(Recipe).filter_by(user_id=user.id, name=name).first()
         if existing_recipe:
@@ -79,7 +80,7 @@ def get_recipe_image(recipe_id):
 # get a user's recipes - good
 @recipes_bp.route('/user/<int:user_id>', methods=['GET'])
 def get_user_recipes(user_id):
-    from app.models import Recipe  # import here if needed
+    # import here if needed
     user_recipes = db.session.query(Recipe).filter_by(user_id=user_id).all()
     if not user_recipes:
         return jsonify([]), 200

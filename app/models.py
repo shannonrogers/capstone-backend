@@ -39,7 +39,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(360), unique=True, nullable=False)
     password: Mapped[str] = mapped_column(String(500), nullable=False)
 
-    recipes: Mapped[list['Recipe']]=relationship('Recipe', back_populates='user')
+    recipes: Mapped[list['Recipe']]=relationship('Recipe', back_populates='user', cascade='all, delete-orphan')
     saved_recipes: Mapped[list['SavedRecipe']]=relationship('SavedRecipe', back_populates='user')
     folders: Mapped[list['RecipeFolder']]=relationship('RecipeFolder', back_populates='user')
     followers: Mapped[list['User']]=relationship('User', secondary=follows, primaryjoin=id==follows.c.following_id, secondaryjoin=id==follows.c.follower_id, back_populates='following')

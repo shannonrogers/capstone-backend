@@ -4,7 +4,7 @@ from app.models import SavedRecipe
 class SavedRecipeSchema(ma.SQLAlchemyAutoSchema):
     class Meta: 
         model = SavedRecipe
-        foreign_keys = True
+        include_fk = True
    
 
 saved_recipe_schema = SavedRecipeSchema()
