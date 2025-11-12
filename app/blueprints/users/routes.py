@@ -23,7 +23,8 @@ def login():
         token = encode_token(user.id)
         return jsonify({
             "message": f"Welcome {user.first_name}",
-            "token": token
+            "token": token, 
+            "user": user_schema.dump(user)
         }), 200
     
     return jsonify("Invalid email or password"), 401

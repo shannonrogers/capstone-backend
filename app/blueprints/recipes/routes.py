@@ -51,19 +51,14 @@ def create_recipe():
     return recipe_schema.jsonify(recipe), 201
 
 
-# get current user's recipes - good
-@recipes_bp.route('', methods=['GET'])
-@token_required
-def get_user_recipes(): 
-    token_id = request.user_id
-    user = db.session.get(User, token_id)
-
-    if not user:
-        return jsonify({"error": "No current user logged in"}), 404
-
-    recipes = db.session.query(Recipe).filter_by(user_id=user.id).all()
-
-    return recipes_schema.jsonify(recipes), 200
+# get a user's recipes - good
+@recipes_bp.route('/user/<int:user_id>', methods=['GET'])
+def get_user_recipes(user_id):
+    from app.models import Recipe  # import here if needed
+    user_recipes = db.session.query(Recipe).filter_by(user_id=user_id).all()
+    if not user_recipes:
+        return jsonify([]), 200
+    return recipes_schema.jsonify(user_recipes), 200
 
 
 # get all recipes marked public - good
@@ -97,7 +92,7 @@ def update_recipe(recipe_id):
         return jsonify({"error": "No current user logged in"}), 404
 
     if not recipe: 
-        return jsonify({"message": "recipe not in database"})
+        return jsonify({"message": "recipe not in database"}), 404
     
     if recipe.user_id != user.id: 
         return jsonify({"message": "not authorized to update this recipe"}), 403
@@ -126,7 +121,7 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "No current user logged in"}), 404
     
     if not recipe: 
-     return jsonify({"message": "recipe not in database"})
+        return jsonify({"message": "recipe not in database"}), 404
 
     if recipe.user_id != user.id:
         return jsonify({"message": "not authorized to delete this recipe"}), 403

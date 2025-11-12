@@ -46,6 +46,14 @@ class User(Base):
     following: Mapped[list['User']]=relationship('User', secondary=follows, primaryjoin=id==follows.c.follower_id, secondaryjoin=id==follows.c.following_id, back_populates='followers')
     liked_recipes: Mapped[list['Recipe']]=relationship('Recipe', secondary=likes, back_populates='liked_by')
 
+    def to_dict(self):
+        # """Return a simplified dictionary of the user (excluding sensitive data)."""
+        return {
+            "id": self.id,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "email": self.email
+        }
 class Recipe(Base): 
     __tablename__='recipes'
 

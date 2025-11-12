@@ -1,6 +1,5 @@
-from flask import Blueprint, request, jsonify
+from flask import  request, jsonify
 from app.models import db, SavedRecipe, Recipe, User
-from datetime import date
 from app.util.auth import token_required
 from ..recipes.schemas import recipes_schema, recipe_schema
 from . import saved_recipes_bp
@@ -24,25 +23,41 @@ def save_recipe(recipe_id):
     db.session.commit()
     return jsonify ('Recipe saved successfully'), 201
 
-#read all saved recipes for a user
+#read all saved recipes for the logged in user
 @saved_recipes_bp.route('', methods=['GET'])
 @token_required
-def get_saved_recipes():
+def get_current_user_saved_recipes():
     token_id = request.user_id
     user = db.session.get(User, token_id)
 
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
-    
-
+      # set by your token_required decorator
     recipes = (
-    db.session.query(Recipe)
-    .join(SavedRecipe, Recipe.id == SavedRecipe.recipe_id)
-    .filter(SavedRecipe.user_id == token_id)
-    .all()
+        db.session.query(Recipe)
+        .join(SavedRecipe, Recipe.id == SavedRecipe.recipe_id)
+        .filter(SavedRecipe.user_id == token_id)
+        .all()
     )
 
-    return(recipes_schema.jsonify(recipes)), 200
+    if not recipes:
+        return jsonify([]), 200
+
+    return recipes_schema.jsonify(recipes), 200
+
+#read saved recipes for anyuser
+@saved_recipes_bp.route('/user/<int:user_id>', methods=['GET'])
+@token_required
+def get_user_saved_recipes(user_id):
+    recipes = (
+        db.session.query(Recipe)
+        .join(SavedRecipe, Recipe.id == SavedRecipe.recipe_id)
+        .filter(SavedRecipe.user_id == user_id)
+        .all()
+    )
+    if not recipes:
+        return jsonify([]), 200
+    return recipes_schema.jsonify(recipes), 200
 
 #read saved recipe by id
 @saved_recipes_bp.route('/<int:recipe_id>', methods=['GET'])
