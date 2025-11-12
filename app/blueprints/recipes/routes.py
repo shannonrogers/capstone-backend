@@ -1,5 +1,6 @@
 from .schemas import recipe_schema, recipes_schema
-from flask import request, jsonify
+from flask import request, jsonify, send_file
+from io import BytesIO
 from marshmallow import ValidationError
 from app.models import Recipe, db, User
 from .schemas import recipe_schema
@@ -9,46 +10,70 @@ from app.util.auth import encode_token, token_required
 import json
 
 #create recipe - good added image sending as FORM!!!!
+import traceback
+
 @recipes_bp.route('', methods=['POST'])
 @token_required
 def create_recipe():
-    token_id = request.user_id
-    user = db.session.get(User, token_id)
-    if not user:
-        return jsonify({"error": "No current user logged in"}), 404
-    
     try:
-        data = recipe_schema.load(request.form) #used chat gpt to helped me integrate the photo here.  it said to use form
-    except ValidationError as e:
-        return jsonify(e.messages), 400
+        token_id = request.user_id
+        user = db.session.get(User, token_id)
+        if not user:
+            return jsonify({"error": "No current user logged in"}), 404
 
-    name = data['name'].strip().title()
-    data['name'] = name
-    existing_recipe = db.session.query(Recipe).filter_by(user_id=user.id, name=name).first()
-    if existing_recipe:
-        return jsonify({"error": "Recipe title already exists, please adjust"}), 400
-    
-    file = request.files.get('image')
-    if file:
-        data['image'] = file.read()
-        data['image_mimetype'] = file.mimetype
+        try:
+            data = recipe_schema.load(request.form)
+        except ValidationError as e:
+            return jsonify(e.messages), 400
 
-    recipe = Recipe(
-    user_id=user.id,
-    name=name,
-    instructions=data.get('instructions'),
-    notes=data.get('notes'),
-    servings=data.get('servings'),
-    cuisine=data.get('cuisine'),
-    ingredients=data.get('ingredients'),  # already a string
-    image=data.get('image'),
-    image_mimetype=data.get('image_mimetype'),
-    is_public=data.get('is_public', True)   
+        name = data['name'].strip().title()
+        data['name'] = name
+
+        existing_recipe = db.session.query(Recipe).filter_by(user_id=user.id, name=name).first()
+        if existing_recipe:
+            return jsonify({"error": "Recipe title already exists, please adjust"}), 400
+
+        file = request.files.get('image')
+        image_data = file.read() if file else None
+        image_mimetype = file.mimetype if file else None
+
+        recipe = Recipe(
+            user_id=user.id,
+            name=name,
+            instructions=data.get('instructions'),
+            notes=data.get('notes'),
+            servings=data.get('servings'),
+            cuisine=data.get('cuisine'),
+            ingredients=data.get('ingredients'),
+            image=image_data,
+            image_mimetype=image_mimetype,
+            is_public=data.get('is_public', True)
+        )
+
+        db.session.add(recipe)
+        db.session.commit()
+        return recipe_schema.jsonify(recipe), 201
+
+    except Exception as e:
+        print("⚠️ Error in create_recipe:", e)
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
+
+#get image for recipe
+@recipes_bp.route('/<int:recipe_id>/image', methods=['GET'])
+def get_recipe_image(recipe_id):
+    recipe = db.session.get(Recipe, recipe_id)
+    if not recipe or not recipe.image:
+        return jsonify({"error": "Image not found"}), 404
+
+    # Serve the image using Flask's send_file
+    return send_file(
+        BytesIO(recipe.image),
+        mimetype=recipe.image_mimetype,
+        as_attachment=False
     )
-
-    db.session.add(recipe)
-    db.session.commit()
-    return recipe_schema.jsonify(recipe), 201
 
 
 # get a user's recipes - good

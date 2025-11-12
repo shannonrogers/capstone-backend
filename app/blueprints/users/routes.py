@@ -124,7 +124,7 @@ def get_following():
         return jsonify({'error': 'No current user logged in'}), 404
 
     if len(user.following) == 0: 
-        return jsonify({'message': 'You are not following any users'}), 200
+        return jsonify([]), 200
     friends = [f.to_dict() for f in user.following] #copilot showed me this - for f in user.following create a dictionary and save to friends list
     return jsonify(friends), 200
 
