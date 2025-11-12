@@ -64,7 +64,7 @@ class Recipe(Base):
     notes: Mapped[str] = mapped_column(String(3000), nullable=True)
     servings: Mapped[int] = mapped_column(Integer, nullable=True)
     cuisine: Mapped[str] = mapped_column(String(100), nullable=True)
-    ingredients: Mapped[str] = mapped_column(Text, nullable=False)
+    ingredients: Mapped[str] = mapped_column(String(500), nullable=False)
    #ended up moving ingredients to be part of the recipe table as a text field to simplify things for now
     is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     updated_at: Mapped[date] = mapped_column(Date, default=date.today, onupdate=date.today)

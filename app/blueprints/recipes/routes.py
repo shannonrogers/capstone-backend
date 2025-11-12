@@ -29,6 +29,11 @@ def create_recipe():
         name = data['name'].strip().title()
         data['name'] = name
         data['user_id'] = user.id
+        try:
+            data['servings'] = int(data['servings']) if 'servings' in data else 0
+        except (ValueError, TypeError):
+            data['servings'] = 0
+            #really struggling with this servings being an integer. I keep getting an error if I don't include it.  Use AI for soooo many debugging fixes, but just ended up making require on front end
 
         existing_recipe = db.session.query(Recipe).filter_by(user_id=user.id, name=name).first()
         if existing_recipe:
