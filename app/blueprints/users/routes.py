@@ -1,7 +1,7 @@
 from .schemas import login_schema, user_schema, users_schema
 from flask import request, jsonify
 from marshmallow import ValidationError
-from app.models import User, db
+from app.models import User, db, SavedRecipe, Recipe
 from . import users_bp
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.util.auth import encode_token, token_required
@@ -64,6 +64,7 @@ def delete_user():
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
 
+    db.session.query(SavedRecipe).filter_by(user_id=user.id).delete()
     db.session.delete(user)
     db.session.commit()
     return jsonify({"message": "Succesfully deleted profile"})

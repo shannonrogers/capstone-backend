@@ -2,7 +2,7 @@ from .schemas import recipe_schema, recipes_schema
 from flask import request, jsonify, send_file
 from io import BytesIO
 from marshmallow import ValidationError
-from app.models import Recipe, db, User
+from app.models import Recipe, SavedRecipe, db, User
 from .schemas import recipe_schema
 from . import recipes_bp
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -158,6 +158,7 @@ def delete_recipe(recipe_id):
         return jsonify({"message": "not authorized to delete this recipe"}), 403
 
 
+    db.session.query(SavedRecipe).filter_by(recipe_id=recipe.id).delete()
     db.session.delete(recipe)
     db.session.commit()
     return jsonify({"message": "Succesfully deleted recipe"})
