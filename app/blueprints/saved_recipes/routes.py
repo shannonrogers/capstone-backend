@@ -1,4 +1,5 @@
 from flask import  request, jsonify, Response
+from marshmallow import ValidationError
 from app.models import db, SavedRecipe, Recipe, User
 from app.util.auth import token_required
 from ..recipes.schemas import recipes_schema, recipe_schema
@@ -15,20 +16,25 @@ def save_recipe():
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
 
-    data = request.form if request.form else request.get_json()
-    if not data:
-        return jsonify({'error': 'No recipe data provided'}), 400
+    try:
+        data = saved_recipe_schema.load(request.form, partial=True)
+    except ValidationError as e:
+        return jsonify(e.messages), 400
 
-    name = data.get('name')
-    instructions = data.get('instructions')
-    notes = data.get('notes', '')
-    servings = data.get('servings')
-    cuisine = data.get('cuisine', '')
-    ingredients = data.get('ingredients', '')
+    name = data['name'].strip().title()
+    data['name'] = name
+    data['user_id'] = user.id
     source = data.get('source', 'local')
+    data['source'] = source
 
-    if not name or not instructions or not ingredients:
-        return jsonify({'error': 'Missing required recipe fields'}), 400
+    try:
+        data['servings'] = int(data['servings']) if 'servings' in data else 0
+    except (ValueError, TypeError):
+        data['servings'] = 0
+    
+    existing = db.session.query(SavedRecipe).filter_by(user_id=user.id, name=name, source=source).first()
+    if existing:
+        return jsonify({'message': 'Recipe already saved'}), 400
 
     # Handle image upload
     file = request.files.get('image')
@@ -41,34 +47,22 @@ def save_recipe():
         return jsonify({'message': 'Recipe already saved'}), 400
 
     saved = SavedRecipe(
-        user_id=token_id,
+        user_id=user.id,
         name=name,
-        instructions=instructions,
-        notes=notes,
-        servings=servings,
-        cuisine=cuisine,
-        ingredients=ingredients,
+        instructions=data.get('instructions'),
+        notes=data.get('notes'),
+        servings=data.get('servings'),
+        cuisine=data.get('cuisine'),
+        ingredients=data.get('ingredients'),
         image=image_data,
         image_mimetype=image_mimetype,
-        source=source
+        source=data.get('source')
     )
 
     db.session.add(saved)
     db.session.commit()
 
-    return jsonify({
-        'message': 'Recipe saved successfully',
-        'saved_recipe': {
-            'id': saved.id,
-            'name': saved.name,
-            'instructions': saved.instructions,
-            'notes': saved.notes,
-            'servings': saved.servings,
-            'cuisine': saved.cuisine,
-            'ingredients': saved.ingredients,
-            'source': saved.source
-        }
-    }), 201
+    return saved_recipe_schema.jsonify(saved), 201
 
 @saved_recipes_bp.route('/<int:savedrecipe_id>/image')
 @token_required

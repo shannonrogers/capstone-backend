@@ -27,6 +27,8 @@ def create_recipe():
         name = data['name'].strip().title()
         data['name'] = name
         data['user_id'] = user.id
+        
+        
         try:
             data['servings'] = int(data['servings']) if 'servings' in data else 0
         except (ValueError, TypeError):

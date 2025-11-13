@@ -5,6 +5,7 @@ class SavedRecipeSchema(ma.SQLAlchemyAutoSchema):
     class Meta: 
         model = SavedRecipe
         include_fk = True
+        exclude = ('image',)
    
 
 saved_recipe_schema = SavedRecipeSchema()
