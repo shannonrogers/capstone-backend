@@ -6,23 +6,69 @@ from .schemas import saved_recipe_schema, saved_recipes_schema
 from . import saved_recipes_bp
 
 #create saved recipe
-@saved_recipes_bp.route('/<int:recipe_id>', methods=['POST'])
+@saved_recipes_bp.route('', methods=['POST'])
 @token_required
-def save_recipe(recipe_id):
+def save_recipe():
     token_id = request.user_id
     user = db.session.get(User, token_id)
 
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
 
-    existing = db.session.query(SavedRecipe).filter_by(user_id=token_id, recipe_id=recipe_id).first()
+    data = request.form if request.form else request.get_json()
+    if not data:
+        return jsonify({'error': 'No recipe data provided'}), 400
+
+    name = data.get('name')
+    instructions = data.get('instructions')
+    notes = data.get('notes', '')
+    servings = data.get('servings')
+    cuisine = data.get('cuisine', '')
+    ingredients = data.get('ingredients', '')
+    source = data.get('source', 'local')
+
+    if not name or not instructions or not ingredients:
+        return jsonify({'error': 'Missing required recipe fields'}), 400
+
+    # Handle image upload
+    file = request.files.get('image')
+    image_data = file.read() if file else None
+    image_mimetype = file.mimetype if file else None
+
+    # Check for duplicates by user and source
+    existing = db.session.query(SavedRecipe).filter_by(user_id=token_id, name=name, source=source).first()
     if existing:
         return jsonify({'message': 'Recipe already saved'}), 400
 
-    saved = SavedRecipe(user_id=token_id, recipe_id=recipe_id)
+    saved = SavedRecipe(
+        user_id=token_id,
+        name=name,
+        instructions=instructions,
+        notes=notes,
+        servings=servings,
+        cuisine=cuisine,
+        ingredients=ingredients,
+        image=image_data,
+        image_mimetype=image_mimetype,
+        source=source
+    )
+
     db.session.add(saved)
     db.session.commit()
-    return jsonify ('Recipe saved successfully'), 201
+
+    return jsonify({
+        'message': 'Recipe saved successfully',
+        'saved_recipe': {
+            'id': saved.id,
+            'name': saved.name,
+            'instructions': saved.instructions,
+            'notes': saved.notes,
+            'servings': saved.servings,
+            'cuisine': saved.cuisine,
+            'ingredients': saved.ingredients,
+            'source': saved.source
+        }
+    }), 201
 
 #read all saved recipes for the logged in user
 @saved_recipes_bp.route('', methods=['GET'])
@@ -43,46 +89,39 @@ def get_current_user_saved_recipes():
 @saved_recipes_bp.route('/user/<int:user_id>', methods=['GET'])
 @token_required
 def get_user_saved_recipes(user_id):
-    recipes = (
-        db.session.query(Recipe)
-        .join(SavedRecipe, Recipe.id == SavedRecipe.recipe_id)
-        .filter(SavedRecipe.user_id == user_id)
-        .all()
-    )
-    if not recipes:
-        return jsonify([]), 200
-    return recipes_schema.jsonify(recipes), 200
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+
+    recipes = db.session.query(SavedRecipe).filter_by(user_id=user_id).all()
+    return saved_recipes_schema.jsonify(recipes), 200
 
 #read saved recipe by id
-@saved_recipes_bp.route('/<int:recipe_id>', methods=['GET'])
+@saved_recipes_bp.route('/<int:savedrecipe_id>', methods=['GET'])
 @token_required
-def get_saved_recipe(recipe_id):
+def get_saved_recipe(savedrecipe_id):
     token_id = request.user_id
     user = db.session.get(User, token_id)
 
     if not user:
         return jsonify({'error': 'No current user logged in'}), 404
 
-    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, recipe_id=recipe_id).first()
+    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, id=savedrecipe_id).first()
     if not saved:
         return jsonify({'error': 'Saved recipe not found'}), 404
 
-    recipe = db.session.get(Recipe, recipe_id)
-    if not recipe:
-        return jsonify({'error': 'Recipe not found'}), 404
-
-    return recipe_schema.jsonify(recipe), 200
+    return saved_recipe_schema.jsonify(saved), 200
 
 #update a saved recipe's notes
 @saved_recipes_bp.route('/<int:recipe_id>', methods=['PUT'])
 @token_required     
-def update_saved_recipe(recipe_id):
+def update_saved_recipe(savedrecipe_id):
     token_id = request.user_id
     user = db.session.get (User, token_id)
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
 
-    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, recipe_id=recipe_id).first()
+    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, id=savedrecipe_id).first()
     if not saved: 
         return jsonify({'error': 'Saved recipe not found'}), 404
 
@@ -96,9 +135,9 @@ def update_saved_recipe(recipe_id):
 #delete a saved recipe
 @saved_recipes_bp.route('/<int:recipe_id>', methods=['DELETE'])
 @token_required
-def delete_saved_recipe(recipe_id):
+def delete_saved_recipe(savedrecipe_id):
     token_id = request.user_id
-    saved = db.session.get(SavedRecipe, {'user_id': token_id, 'recipe_id': recipe_id})
+    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, id=savedrecipe_id).first()
 
     if not saved:
         return jsonify({'error': 'Saved recipe not found'}), 404

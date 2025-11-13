@@ -9,8 +9,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from app.util.auth import encode_token, token_required
 import json
 
-#create recipe - good added image sending as FORM!!!!
-import traceback
 
 @recipes_bp.route('', methods=['POST'])
 @token_required
@@ -61,8 +59,6 @@ def create_recipe():
         return recipe_schema.jsonify(recipe), 201
 
     except Exception as e:
-        print("⚠️ Error in create_recipe:", e)
-        traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
 
