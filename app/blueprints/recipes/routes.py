@@ -1,5 +1,5 @@
 from .schemas import recipe_schema, recipes_schema
-from flask import request, jsonify, send_file
+from flask import Response, request, jsonify, send_file
 from io import BytesIO
 from marshmallow import ValidationError
 from app.models import Recipe, SavedRecipe, db, User
@@ -60,7 +60,6 @@ def create_recipe():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
 
 
 #get image for recipe

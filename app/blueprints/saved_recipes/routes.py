@@ -1,4 +1,4 @@
-from flask import  request, jsonify
+from flask import  request, jsonify, Response
 from app.models import db, SavedRecipe, Recipe, User
 from app.util.auth import token_required
 from ..recipes.schemas import recipes_schema, recipe_schema
@@ -69,6 +69,15 @@ def save_recipe():
             'source': saved.source
         }
     }), 201
+
+@saved_recipes_bp.route('/<int:savedrecipe_id>/image')
+@token_required
+def get_saved_recipe_image(savedrecipe_id):
+    saved = db.session.get(SavedRecipe, savedrecipe_id)
+    if not saved or not saved.image:
+        return jsonify({"error": "Image not found"}), 404
+    
+    return Response(saved.image, mimetype=saved.image_mimetype or 'image/jpeg')
 
 #read all saved recipes for the logged in user
 @saved_recipes_bp.route('', methods=['GET'])
