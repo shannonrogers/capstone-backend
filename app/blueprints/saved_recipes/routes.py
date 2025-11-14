@@ -15,11 +15,15 @@ def save_recipe():
 
     if not user: 
         return jsonify({'error': 'No current user logged in'}), 404
+    
+    
 
     try:
         data = saved_recipe_schema.load(request.form, partial=True)
     except ValidationError as e:
         return jsonify(e.messages), 400
+
+    
 
     name = data['name'].strip().title()
     data['name'] = name
@@ -27,14 +31,16 @@ def save_recipe():
     source = data.get('source', 'local')
     data['source'] = source
 
+    existing = db.session.query(SavedRecipe).filter_by(user_id=user.id, name=name, source=source).first()
+    if existing:
+        return jsonify({'message': 'Recipe already saved'}), 400
+
     try:
         data['servings'] = int(data['servings']) if 'servings' in data else 0
     except (ValueError, TypeError):
         data['servings'] = 0
     
-    existing = db.session.query(SavedRecipe).filter_by(user_id=user.id, name=name, source=source).first()
-    if existing:
-        return jsonify({'message': 'Recipe already saved'}), 400
+   
 
     # Handle image upload
     file = request.files.get('image')
