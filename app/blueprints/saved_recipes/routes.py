@@ -41,11 +41,6 @@ def save_recipe():
     image_data = file.read() if file else None
     image_mimetype = file.mimetype if file else None
 
-    # Check for duplicates by user and source
-    existing = db.session.query(SavedRecipe).filter_by(user_id=token_id, name=name, source=source).first()
-    if existing:
-        return jsonify({'message': 'Recipe already saved'}), 400
-
     saved = SavedRecipe(
         user_id=user.id,
         name=name,
@@ -64,8 +59,7 @@ def save_recipe():
 
     return saved_recipe_schema.jsonify(saved), 201
 
-@saved_recipes_bp.route('/<int:savedrecipe_id>/image')
-@token_required
+@saved_recipes_bp.route('/<int:savedrecipe_id>/image', methods=['GET'])
 def get_saved_recipe_image(savedrecipe_id):
     saved = db.session.get(SavedRecipe, savedrecipe_id)
     if not saved or not saved.image:
@@ -101,20 +95,11 @@ def get_user_saved_recipes(user_id):
 
 #read saved recipe by id
 @saved_recipes_bp.route('/<int:savedrecipe_id>', methods=['GET'])
-@token_required
 def get_saved_recipe(savedrecipe_id):
-    token_id = request.user_id
-    user = db.session.get(User, token_id)
-
-    if not user:
-        return jsonify({'error': 'No current user logged in'}), 404
-
-    saved = db.session.query(SavedRecipe).filter_by(user_id=token_id, id=savedrecipe_id).first()
+    saved = db.session.get(SavedRecipe, savedrecipe_id)
     if not saved:
         return jsonify({'error': 'Saved recipe not found'}), 404
-
     return saved_recipe_schema.jsonify(saved), 200
-
 #update a saved recipe's notes
 @saved_recipes_bp.route('/<int:recipe_id>', methods=['PUT'])
 @token_required     
