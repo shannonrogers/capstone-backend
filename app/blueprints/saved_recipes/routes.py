@@ -6,7 +6,7 @@ from ..recipes.schemas import recipes_schema, recipe_schema
 from .schemas import saved_recipe_schema, saved_recipes_schema
 from . import saved_recipes_bp
 
-#create saved recipe
+#create saved recipe - same setup as recipe with a source field
 @saved_recipes_bp.route('', methods=['POST'])
 @token_required
 def save_recipe():

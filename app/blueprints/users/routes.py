@@ -38,7 +38,7 @@ def create_user():
         return jsonify(e.messages), 400
     
 
-    data['email'] = data['email'].strip().lower() #makes sure email is case insensitive
+    data['email'] = data['email'].strip().lower() 
     data['password'] = generate_password_hash(data['password'])
     data['first_name'] = data['first_name'].strip().capitalize()
     data['last_name'] = data['last_name'].strip().capitalize()

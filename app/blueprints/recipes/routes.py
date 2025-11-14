@@ -19,7 +19,8 @@ def create_recipe():
         if not user:
             return jsonify({"error": "No current user logged in"}), 404
 
-        try:
+        #because i was uploading a file type, google said to use request.form.  
+        try: 
             data = recipe_schema.load(request.form, partial=True)
         except ValidationError as e:
             return jsonify(e.messages), 400
@@ -33,8 +34,7 @@ def create_recipe():
             data['servings'] = int(data['servings']) if 'servings' in data else 0
         except (ValueError, TypeError):
             data['servings'] = 0
-            #really struggling with this servings being an integer. I keep getting an error if I don't include it.  Use AI for soooo many debugging fixes, but just ended up making require on front end
-
+            
         existing_recipe = db.session.query(Recipe).filter_by(user_id=user.id, name=name).first()
         if existing_recipe:
             return jsonify({"error": "Recipe title already exists, please adjust"}), 400
@@ -64,7 +64,7 @@ def create_recipe():
         return jsonify({"error": str(e)}), 500
 
 
-#get image for recipe
+#get image for recipe - got AI help with this one for the return send_file
 @recipes_bp.route('/<int:recipe_id>/image', methods=['GET'])
 def get_recipe_image(recipe_id):
     recipe = db.session.get(Recipe, recipe_id)
@@ -82,7 +82,7 @@ def get_recipe_image(recipe_id):
 # get a user's recipes - good
 @recipes_bp.route('/user/<int:user_id>', methods=['GET'])
 def get_user_recipes(user_id):
-    # import here if needed
+    
     user_recipes = db.session.query(Recipe).filter_by(user_id=user_id).all()
     if not user_recipes:
         return jsonify([]), 200
@@ -155,13 +155,13 @@ def delete_recipe(recipe_id):
         return jsonify({"message": "not authorized to delete this recipe"}), 403
 
 
-    db.session.query(SavedRecipe).filter_by(recipe_id=recipe.id).delete()
+    
     db.session.delete(recipe)
     db.session.commit()
     return jsonify({"message": "Succesfully deleted recipe"})
 
 # search public recipes
-#needed AI help for this one prompt: how would I search public recipes for something specific 
+
 @recipes_bp.route('/search', methods=['GET'])
 def search_recipes():
     query = request.args.get('query', '').strip().lower()
